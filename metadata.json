@@ -1,0 +1,6 @@
+{
+  "name": "Aqua Alert",
+  "description": "Smart irrigation reminder system for farmers with automatic SMS alerts, browser notifications, audio alarms, and live watering countdowns.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

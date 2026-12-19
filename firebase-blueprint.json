@@ -1,0 +1,429 @@
+{
+  "entities": {
+    "Farmer": {
+      "title": "Farmer",
+      "description": "Registered farmer profile and notification preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmerName": {
+          "type": "string",
+          "description": "Full name of the farmer",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "mobileNumber": {
+          "type": "string",
+          "description": "Registered mobile phone number for SMS alerts",
+          "minLength": 7,
+          "maxLength": 20,
+          "pattern": "^[+]?[0-9\\s\\-()]{7,20}$"
+        },
+        "village": {
+          "type": "string",
+          "description": "Village or agricultural location",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified account email",
+          "maxLength": 160
+        },
+        "alarmEnabled": {
+          "type": "boolean",
+          "description": "Whether audio alarms play when watering time arrives"
+        },
+        "browserNotificationsEnabled": {
+          "type": "boolean",
+          "description": "Whether browser push notifications are enabled"
+        },
+        "smsAlertsEnabled": {
+          "type": "boolean",
+          "description": "Whether automatic SMS reminders are enabled"
+        },
+        "advanceMinutes": {
+          "type": "integer",
+          "description": "Minutes before scheduled time to send advance alert"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended"],
+          "description": "Account status managed by administrators"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "farmerName",
+        "mobileNumber",
+        "village",
+        "email",
+        "alarmEnabled",
+        "browserNotificationsEnabled",
+        "smsAlertsEnabled",
+        "advanceMinutes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CropSchedule": {
+      "title": "CropSchedule",
+      "description": "Crop, soil, and calculated irrigation schedule owned by a farmer.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "mobileNumber": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 20,
+          "pattern": "^[+]?[0-9\\s\\-()]{7,20}$"
+        },
+        "cropType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "soilType": {
+          "type": "string",
+          "enum": ["Sandy Soil", "Clay Soil", "Loamy Soil", "Black Soil", "Red Soil"]
+        },
+        "lastWateringDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "lastWateringTime": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "lastWateringIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "plantingDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "landArea": {
+          "type": "number"
+        },
+        "landUnit": {
+          "type": "string",
+          "enum": ["Acres", "Hectares", "Bigha", "Sq. Meters"]
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "growthStage": {
+          "type": "string",
+          "enum": ["Seedling", "Vegetative", "Flowering", "Maturity"]
+        },
+        "intervalHours": {
+          "type": "number"
+        },
+        "nextWateringIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "weatherAdjustmentNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "approaching", "due", "snoozed"]
+        },
+        "advanceAlertSentForIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "dueAlertSentForIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "farmerId",
+        "farmerName",
+        "mobileNumber",
+        "cropType",
+        "soilType",
+        "lastWateringDate",
+        "lastWateringTime",
+        "lastWateringIso",
+        "plantingDate",
+        "landArea",
+        "landUnit",
+        "location",
+        "growthStage",
+        "intervalHours",
+        "nextWateringIso",
+        "weatherAdjustmentNote",
+        "status",
+        "advanceAlertSentForIso",
+        "dueAlertSentForIso",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NotificationRecord": {
+      "title": "NotificationRecord",
+      "description": "SMS, browser notification, and alarm log entry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cropId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cropName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "farmerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "mobileNumber": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 20
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["SMS", "Browser", "Alarm"]
+        },
+        "alertKind": {
+          "type": "string",
+          "enum": ["advance", "due", "manual_test", "completed"]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "deliveryStatus": {
+          "type": "string",
+          "enum": ["sent", "delivered_sandbox", "acknowledged", "snoozed", "failed"]
+        },
+        "providerRef": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "scheduledForIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "farmerId",
+        "cropId",
+        "cropName",
+        "farmerName",
+        "mobileNumber",
+        "channel",
+        "alertKind",
+        "message",
+        "deliveryStatus",
+        "providerRef",
+        "scheduledForIso",
+        "createdAt"
+      ]
+    },
+    "CropSoilConfig": {
+      "title": "CropSoilConfig",
+      "description": "Admin-managed agronomic base watering configuration for a crop.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cropType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "baseIntervalHours": {
+          "type": "number"
+        },
+        "waterRequirementLitersPerSqm": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "cropType",
+        "baseIntervalHours",
+        "waterRequirementLitersPerSqm",
+        "notes",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Audit log for irrigation updates and admin management actions.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["farmer", "admin", "system"]
+        },
+        "action": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "actorId",
+        "actorName",
+        "actorRole",
+        "action",
+        "target",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Delegated system administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/farmers/{farmerId}": {
+      "schema": { "$ref": "#/entities/Farmer" },
+      "description": "Registered farmers keyed by Firebase Auth UID."
+    },
+    "/crops/{cropId}": {
+      "schema": { "$ref": "#/entities/CropSchedule" },
+      "description": "Crop irrigation entries linked by farmerId."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationRecord" },
+      "description": "SMS, Browser Notification, and Alarm logs linked by farmerId and cropId."
+    },
+    "/cropSoilConfigs/{configId}": {
+      "schema": { "$ref": "#/entities/CropSoilConfig" },
+      "description": "Admin-managed agronomic crop watering defaults."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "System and irrigation activity log."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin UIDs."
+    }
+  }
+}

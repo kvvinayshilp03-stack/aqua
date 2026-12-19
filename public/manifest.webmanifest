@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Aqua Alert — Smart Irrigation Reminder System",
+  "short_name": "Aqua Alert",
+  "description": "Smart irrigation reminder system with automatic SMS alerts, mobile alarms, and live watering countdowns.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#047857",
+  "background_color": "#f8fafc",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

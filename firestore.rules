@@ -1,0 +1,350 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable Hardened Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'kvvinayshilp03@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidMobile(val) {
+      return val is string && val.size() >= 7 && val.size() <= 20 && val.matches('^[+]?[0-9\\s\\-()]{7,20}$');
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidFarmer(data, farmerId) {
+      return data.keys().hasAll([
+          'uid', 'farmerName', 'mobileNumber', 'village', 'email',
+          'alarmEnabled', 'browserNotificationsEnabled', 'smsAlertsEnabled',
+          'advanceMinutes', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'farmerName', 'mobileNumber', 'village', 'email',
+          'alarmEnabled', 'browserNotificationsEnabled', 'smsAlertsEnabled',
+          'advanceMinutes', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == farmerId &&
+        data.farmerName is string && data.farmerName.size() >= 2 && data.farmerName.size() <= 100 &&
+        isValidMobile(data.mobileNumber) &&
+        data.village is string && data.village.size() >= 2 && data.village.size() <= 120 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.alarmEnabled is bool &&
+        data.browserNotificationsEnabled is bool &&
+        data.smsAlertsEnabled is bool &&
+        data.advanceMinutes is int && data.advanceMinutes >= 5 && data.advanceMinutes <= 240 &&
+        data.status in ['active', 'suspended'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCrop(data, cropId) {
+      return data.keys().hasAll([
+          'id', 'farmerId', 'farmerName', 'mobileNumber', 'cropType', 'soilType',
+          'lastWateringDate', 'lastWateringTime', 'lastWateringIso', 'plantingDate',
+          'landArea', 'landUnit', 'location', 'growthStage', 'intervalHours',
+          'nextWateringIso', 'weatherAdjustmentNote', 'status',
+          'advanceAlertSentForIso', 'dueAlertSentForIso', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'farmerId', 'farmerName', 'mobileNumber', 'cropType', 'soilType',
+          'lastWateringDate', 'lastWateringTime', 'lastWateringIso', 'plantingDate',
+          'landArea', 'landUnit', 'location', 'growthStage', 'intervalHours',
+          'nextWateringIso', 'weatherAdjustmentNote', 'status',
+          'advanceAlertSentForIso', 'dueAlertSentForIso', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == cropId &&
+        isValidId(data.farmerId) &&
+        data.farmerName is string && data.farmerName.size() >= 2 && data.farmerName.size() <= 100 &&
+        isValidMobile(data.mobileNumber) &&
+        data.cropType is string && data.cropType.size() >= 2 && data.cropType.size() <= 60 &&
+        data.soilType in ['Sandy Soil', 'Clay Soil', 'Loamy Soil', 'Black Soil', 'Red Soil'] &&
+        data.lastWateringDate is string && data.lastWateringDate.size() >= 8 && data.lastWateringDate.size() <= 20 &&
+        data.lastWateringTime is string && data.lastWateringTime.size() >= 4 && data.lastWateringTime.size() <= 10 &&
+        data.lastWateringIso is string && data.lastWateringIso.size() >= 10 && data.lastWateringIso.size() <= 40 &&
+        data.plantingDate is string && data.plantingDate.size() >= 8 && data.plantingDate.size() <= 20 &&
+        (data.landArea is int || data.landArea is float) && data.landArea > 0 && data.landArea <= 100000 &&
+        data.landUnit in ['Acres', 'Hectares', 'Bigha', 'Sq. Meters'] &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 120 &&
+        data.growthStage in ['Seedling', 'Vegetative', 'Flowering', 'Maturity'] &&
+        (data.intervalHours is int || data.intervalHours is float) && data.intervalHours >= 1 && data.intervalHours <= 720 &&
+        data.nextWateringIso is string && data.nextWateringIso.size() >= 10 && data.nextWateringIso.size() <= 40 &&
+        data.weatherAdjustmentNote is string && data.weatherAdjustmentNote.size() <= 200 &&
+        data.status in ['completed', 'approaching', 'due', 'snoozed'] &&
+        data.advanceAlertSentForIso is string && data.advanceAlertSentForIso.size() <= 40 &&
+        data.dueAlertSentForIso is string && data.dueAlertSentForIso.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data, notificationId) {
+      return data.keys().hasAll([
+          'id', 'farmerId', 'cropId', 'cropName', 'farmerName', 'mobileNumber',
+          'channel', 'alertKind', 'message', 'deliveryStatus', 'providerRef',
+          'scheduledForIso', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'farmerId', 'cropId', 'cropName', 'farmerName', 'mobileNumber',
+          'channel', 'alertKind', 'message', 'deliveryStatus', 'providerRef',
+          'scheduledForIso', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == notificationId &&
+        isValidId(data.farmerId) &&
+        isValidId(data.cropId) &&
+        data.cropName is string && data.cropName.size() >= 1 && data.cropName.size() <= 80 &&
+        data.farmerName is string && data.farmerName.size() >= 1 && data.farmerName.size() <= 100 &&
+        isValidMobile(data.mobileNumber) &&
+        data.channel in ['SMS', 'Browser', 'Alarm'] &&
+        data.alertKind in ['advance', 'due', 'manual_test', 'completed'] &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+        data.deliveryStatus in ['sent', 'delivered_sandbox', 'acknowledged', 'snoozed', 'failed'] &&
+        data.providerRef is string && data.providerRef.size() <= 120 &&
+        data.scheduledForIso is string && data.scheduledForIso.size() <= 40 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCropSoilConfig(data, configId) {
+      return data.keys().hasAll([
+          'id', 'cropType', 'baseIntervalHours', 'waterRequirementLitersPerSqm',
+          'notes', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'cropType', 'baseIntervalHours', 'waterRequirementLitersPerSqm',
+          'notes', 'updatedBy', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == configId &&
+        data.cropType is string && data.cropType.size() >= 2 && data.cropType.size() <= 60 &&
+        (data.baseIntervalHours is int || data.baseIntervalHours is float) && data.baseIntervalHours >= 4 && data.baseIntervalHours <= 720 &&
+        (data.waterRequirementLitersPerSqm is int || data.waterRequirementLitersPerSqm is float) && data.waterRequirementLitersPerSqm >= 1 && data.waterRequirementLitersPerSqm <= 500 &&
+        data.notes is string && data.notes.size() <= 300 &&
+        isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data, logId) {
+      return data.keys().hasAll([
+          'id', 'actorId', 'actorName', 'actorRole', 'action', 'target', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'actorId', 'actorName', 'actorRole', 'action', 'target', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == logId &&
+        isValidId(data.actorId) &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100 &&
+        data.actorRole in ['farmer', 'admin', 'system'] &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 120 &&
+        data.target is string && data.target.size() >= 1 && data.target.size() <= 160 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdmin(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.uid == uid &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.createdAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /farmers/{farmerId} {
+      allow get: if isValidId(farmerId) && (isOwner(farmerId) || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && existing().uid == request.auth.uid);
+
+      allow create: if isVerifiedUser() &&
+        isValidId(farmerId) &&
+        isValidFarmer(incoming(), farmerId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().status == 'active' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(farmerId) &&
+        isValidFarmer(incoming(), farmerId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isOwner(farmerId) &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'farmerName', 'mobileNumber', 'village', 'alarmEnabled',
+              'browserNotificationsEnabled', 'smsAlertsEnabled', 'advanceMinutes', 'updatedAt'
+            ])
+          ) ||
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'farmerName', 'mobileNumber', 'village', 'alarmEnabled',
+              'browserNotificationsEnabled', 'smsAlertsEnabled', 'advanceMinutes',
+              'status', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(farmerId) && isAdmin();
+    }
+
+    match /crops/{cropId} {
+      allow get: if isValidId(cropId) && (isAdmin() || (isVerifiedUser() && existing().farmerId == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().farmerId == request.auth.uid);
+
+      allow create: if isVerifiedUser() &&
+        isValidId(cropId) &&
+        isValidCrop(incoming(), cropId) &&
+        incoming().farmerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/farmers/$(request.auth.uid));
+
+      allow update: if isVerifiedUser() &&
+        isValidId(cropId) &&
+        isValidCrop(incoming(), cropId) &&
+        incoming().id == existing().id &&
+        incoming().farmerId == existing().farmerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            existing().farmerId == request.auth.uid &&
+            (
+              // Action: Mark Watered / Reschedule
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'lastWateringDate', 'lastWateringTime', 'lastWateringIso',
+                'nextWateringIso', 'intervalHours', 'weatherAdjustmentNote',
+                'status', 'advanceAlertSentForIso', 'dueAlertSentForIso', 'updatedAt'
+              ]) ||
+              // Action: Edit Crop Details
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'farmerName', 'mobileNumber', 'cropType', 'soilType',
+                'lastWateringDate', 'lastWateringTime', 'lastWateringIso',
+                'plantingDate', 'landArea', 'landUnit', 'location',
+                'growthStage', 'intervalHours', 'nextWateringIso',
+                'weatherAdjustmentNote', 'status', 'advanceAlertSentForIso',
+                'dueAlertSentForIso', 'updatedAt'
+              ]) ||
+              // Action: Alert Dispatch Flag Update
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'advanceAlertSentForIso', 'dueAlertSentForIso', 'updatedAt'
+              ])
+            )
+          ) ||
+          isAdmin()
+        );
+
+      allow delete: if isValidId(cropId) && (isAdmin() || (isVerifiedUser() && existing().farmerId == request.auth.uid));
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (isAdmin() || (isVerifiedUser() && existing().farmerId == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().farmerId == request.auth.uid);
+
+      allow create: if isVerifiedUser() &&
+        isValidId(notificationId) &&
+        isValidNotification(incoming(), notificationId) &&
+        incoming().farmerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/farmers/$(request.auth.uid));
+
+      allow update: if isVerifiedUser() &&
+        isValidId(notificationId) &&
+        isValidNotification(incoming(), notificationId) &&
+        incoming().id == existing().id &&
+        incoming().farmerId == existing().farmerId &&
+        incoming().cropId == existing().cropId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (
+            existing().farmerId == request.auth.uid &&
+            existing().deliveryStatus != 'acknowledged' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['deliveryStatus'])
+          ) ||
+          isAdmin()
+        );
+
+      allow delete: if isValidId(notificationId) && isAdmin();
+    }
+
+    match /cropSoilConfigs/{configId} {
+      allow get: if isValidId(configId) && isVerifiedUser();
+      allow list: if isVerifiedUser();
+
+      allow create: if isAdmin() &&
+        isValidId(configId) &&
+        isValidCropSoilConfig(incoming(), configId) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(configId) &&
+        isValidCropSoilConfig(incoming(), configId) &&
+        incoming().id == existing().id &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'cropType', 'baseIntervalHours', 'waterRequirementLitersPerSqm',
+          'notes', 'updatedBy', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    match /activityLogs/{logId} {
+      allow get: if isValidId(logId) && (isAdmin() || (isVerifiedUser() && existing().actorId == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().actorId == request.auth.uid);
+
+      allow create: if isVerifiedUser() &&
+        isValidId(logId) &&
+        isValidActivityLog(incoming(), logId) &&
+        incoming().actorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        (incoming().actorRole == 'farmer' || isAdmin());
+
+      allow update, delete: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(uid) && isValidAdmin(incoming(), uid) && incoming().createdAt == request.time;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+  }
+}
